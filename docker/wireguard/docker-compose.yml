@@ -1,0 +1,35 @@
+# NOTE: This compose file is kept for VPS migration only.
+# On the home setup, WireGuard runs as the native Windows WireGuard app because
+# netsh portproxy is TCP-only — it cannot relay UDP 51820 to WSL2.
+# Do NOT run `docker compose up` here on the home machine.
+# On VPS migration, remove this comment and deploy normally.
+
+services:
+  wireguard:
+    image: ghcr.io/wg-easy/wg-easy:latest
+    container_name: wireguard
+    restart: unless-stopped
+    env_file: .env
+    networks:
+      - proxy
+    ports:
+      # WireGuard VPN traffic — must be UDP
+      - "51820:51820/udp"
+    volumes:
+      - wg-easy-data:/etc/wireguard
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+      - net.ipv4.ip_forward=1
+    labels:
+      - "traefik.enable=false"   # disabled on home setup; enable on VPS
+
+volumes:
+  wg-easy-data:
+    name: wg-easy-data
+
+networks:
+  proxy:
+    external: true

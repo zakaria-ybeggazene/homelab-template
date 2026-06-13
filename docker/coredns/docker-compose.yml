@@ -1,0 +1,14 @@
+# VPS only. On home setup, CoreDNS runs natively on Windows (see Part 17).
+# host networking required: CoreDNS must bind to 10.8.0.1 (the wg0 VPN interface IP)
+# which is on the host's network stack, not reachable from a bridge network.
+services:
+  coredns:
+    image: coredns/coredns:latest
+    container_name: coredns
+    restart: unless-stopped
+    network_mode: host
+    command: -conf /etc/coredns/Corefile
+    volumes:
+      - ./Corefile:/etc/coredns/Corefile:ro
+    labels:
+      - "traefik.enable=false"

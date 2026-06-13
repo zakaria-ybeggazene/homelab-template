@@ -1,0 +1,16 @@
+example.com {
+    template IN A {
+        answer "{{ .Name }} 60 IN A 10.8.0.1"
+    }
+    # NOERROR with no data → iOS skips IPv6 immediately instead of timing out
+    template IN AAAA {
+        rcode NOERROR
+    }
+    log
+}
+
+. {
+    forward . 1.1.1.1 1.0.0.1
+    cache 300
+    log
+}

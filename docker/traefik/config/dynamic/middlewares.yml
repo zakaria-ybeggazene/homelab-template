@@ -1,0 +1,108 @@
+# Traefik dynamic config — middlewares (hardened)
+# Changes from initial setup:
+#   - rate-limit: 100 req/s → 20 req/s (was dangerously permissive)
+#   - admin-rate-limit: new, 5 req/s specifically for /ghost admin path
+#   - secure-headers: added X-Powered-By and Server header stripping
+#   - body-limit: new, rejects payloads > 10MB (memory exhaustion protection)
+#   - public-chain now includes body-limit
+
+http:
+  middlewares:
+
+    # --- Security headers ---
+    # Applied to all public-facing services
+    secure-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        stsPreload: true
+        forceSTSHeader: true
+        contentTypeNosniff: true
+        browserXssFilter: true
+        referrerPolicy: "strict-origin-when-cross-origin"
+        customFrameOptionsValue: "SAMEORIGIN"
+        permissionsPolicy: "camera=(), microphone=(), geolocation=()"
+        # Strip server identification headers
+        # Prevents automated scanners from fingerprinting Ghost/Node.js version
+        customResponseHeaders:
+          X-Powered-By: ""
+          Server: ""
+          X-Runtime: ""
+
+    # --- Rate limiting ---
+    # Global: 20 req/s average per IP, burst of 50
+    # Legitimate page loads (HTML + assets) rarely exceed 10-15 req/s
+    rate-limit:
+      rateLimit:
+        average: 20
+        burst: 50
+        period: "1s"
+
+    # Strict rate limit for the Ghost admin panel (/ghost path)
+    # 5 req/s is still comfortable for a human admin; crushes brute-force scripts
+    admin-rate-limit:
+      rateLimit:
+        average: 5
+        burst: 10
+        period: "1s"
+
+    # --- Body size limit ---
+    # Reject requests with bodies larger than 10MB
+    # Prevents memory exhaustion from large malicious POST payloads
+    # Ghost's own upload limit should be set lower (2-5MB) for images
+    body-limit:
+      buffering:
+        maxRequestBodyBytes: 10485760   # 10 MB hard limit
+        memRequestBodyBytes: 2097152    # 2 MB kept in memory; rest streamed to disk
+
+    # --- CrowdSec bouncer ---
+    # Checks every request's IP against CrowdSec's ban list
+    # Returns 403 if the IP is banned; 200 to proceed otherwise
+    crowdsec-bouncer:
+      forwardAuth:
+        address: "http://crowdsec-bouncer:8080/api/v1/forwardAuth"
+        trustForwardHeader: true
+
+    # --- Composite chains ---
+    # public-chain: apply to all internet-facing services
+    public-chain:
+      chain:
+        middlewares:
+          - secure-headers
+          - rate-limit
+          - body-limit
+          - crowdsec-bouncer
+
+    # admin-chain: apply to Ghost admin router only
+    # No crowdsec-bouncer here (admin is already behind Ghost's own login;
+    # crowdsec would double-count and could lock you out on false positive)
+    admin-chain:
+      chain:
+        middlewares:
+          - secure-headers
+          - admin-rate-limit
+          - body-limit
+
+    # PDF-specific body limit — allows large file uploads for Stirling PDF
+    # 100 MB covers most real-world PDFs; the default 10 MB would reject many.
+    pdf-body-limit:
+      buffering:
+        maxRequestBodyBytes: 104857600   # 100 MB hard limit
+        memRequestBodyBytes: 10485760    # 10 MB kept in memory; rest streamed to disk
+
+    # vpn-chain: apply to all VPN-only private services (internal entrypoint, port 8443)
+    # No rate limiter — access is already gated at the network level by WireGuard.
+    # SPAs like Actual Budget fire 30-50 parallel chunk requests on first load;
+    # any per-IP rate limit will 429 those and break the app.
+    vpn-chain:
+      chain:
+        middlewares:
+          - secure-headers
+          - body-limit
+
+    # vpn-pdf-chain: like vpn-chain but with 100 MB body limit for Stirling PDF uploads
+    vpn-pdf-chain:
+      chain:
+        middlewares:
+          - secure-headers
+          - pdf-body-limit

@@ -1,0 +1,25 @@
+services:
+  website:
+    image: nginx:alpine
+    container_name: website
+    restart: unless-stopped
+    networks:
+      - proxy
+    volumes:
+      - ./html:/usr/share/nginx/html:ro
+    labels:
+      - "traefik.enable=true"
+
+      # Route: blog.example.com → this container
+      - "traefik.http.routers.website.rule=Host(`blog.example.com`)"
+      - "traefik.http.routers.website.entrypoints=websecure"
+
+      # Apply security headers and CrowdSec protection
+      - "traefik.http.routers.website.middlewares=public-chain@file"
+
+      # nginx listens on port 80 internally
+      - "traefik.http.services.website.loadbalancer.server.port=80"
+
+networks:
+  proxy:
+    external: true

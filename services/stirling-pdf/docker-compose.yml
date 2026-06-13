@@ -1,0 +1,32 @@
+services:
+  stirling-pdf:
+    image: stirlingtools/stirling-pdf:latest
+    container_name: stirling-pdf
+    restart: unless-stopped
+    networks:
+      - proxy
+    volumes:
+      - stirling-pdf-configs:/configs
+      - stirling-pdf-logs:/logs
+      - /tmp/stirling-pdf:/tmp
+    environment:
+      - DOCKER_ENABLE_SECURITY=true
+      - SECURITY_ENABLELOGIN=true
+      - SECURITY_INITIALLOGIN_USERNAME=${STIRLING_ADMIN_USER}
+      - SECURITY_INITIALLOGIN_PASSWORD=${STIRLING_ADMIN_PASSWORD}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.stirling-pdf.rule=Host(`docs.example.com`)"
+      - "traefik.http.routers.stirling-pdf.entrypoints=internal"
+      - "traefik.http.routers.stirling-pdf.middlewares=vpn-pdf-chain@file"
+      - "traefik.http.services.stirling-pdf.loadbalancer.server.port=8080"
+
+volumes:
+  stirling-pdf-configs:
+    name: stirling-pdf-configs
+  stirling-pdf-logs:
+    name: stirling-pdf-logs
+
+networks:
+  proxy:
+    external: true

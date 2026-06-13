@@ -1,0 +1,28 @@
+services:
+  ddns-updater:
+    image: qmcgaw/ddns-updater:latest
+    container_name: ddns-updater
+    restart: unless-stopped
+    networks:
+      - proxy
+    volumes:
+      - ./config:/updater/data
+    environment:
+      - PERIOD=5m
+      - UPDATE_COOLDOWN_PERIOD=5m
+      - PUBLICIP_FETCHERS=all
+      - PUBLICIP_HTTP_PROVIDERS=all
+      - PUBLICIPV4_HTTP_PROVIDERS=all
+      - LOG_LEVEL=info
+      - LOG_CALLER=hidden
+      - SHOUTRRR_ADDRESSES=
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ddns.rule=Host(`ddns.example.com`)"
+      - "traefik.http.routers.ddns.entrypoints=internal"
+      - "traefik.http.routers.ddns.middlewares=dashboard-auth@docker"
+      - "traefik.http.services.ddns.loadbalancer.server.port=8000"
+
+networks:
+  proxy:
+    external: true

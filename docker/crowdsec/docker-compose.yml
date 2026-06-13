@@ -1,0 +1,45 @@
+services:
+  crowdsec:
+    image: crowdsecurity/crowdsec:latest
+    container_name: crowdsec
+    restart: unless-stopped
+    networks:
+      - proxy
+    environment:
+      - GID=${GID:-1000}
+      # Install Traefik and Linux detection collections
+      - COLLECTIONS=crowdsecurity/traefik crowdsecurity/linux crowdsecurity/http-cve
+    volumes:
+      # CrowdSec database and config persistence
+      - crowdsec-db:/var/lib/crowdsec/data
+      - crowdsec-config:/etc/crowdsec
+      # Log acquisition config
+      - ./acquis.yaml:/etc/crowdsec/acquis.yaml:ro
+      # Traefik access logs (read-only) — shared named volume from Traefik
+      - traefik-logs:/var/log/traefik:ro
+
+  crowdsec-bouncer:
+    image: fbonalair/traefik-crowdsec-bouncer:latest
+    container_name: crowdsec-bouncer
+    restart: unless-stopped
+    networks:
+      - proxy
+    environment:
+      - CROWDSEC_BOUNCER_API_KEY=${CROWDSEC_BOUNCER_API_KEY}
+      - CROWDSEC_AGENT_HOST=crowdsec:8080
+      - GIN_MODE=release
+    depends_on:
+      - crowdsec
+
+volumes:
+  crowdsec-db:
+    name: crowdsec-db
+  crowdsec-config:
+    name: crowdsec-config
+  traefik-logs:
+    external: true
+    name: traefik-logs
+
+networks:
+  proxy:
+    external: true

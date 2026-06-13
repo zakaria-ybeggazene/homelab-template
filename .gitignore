@@ -1,0 +1,30 @@
+# --- Secrets: never commit these ---
+**/.env
+!**/.env.example
+
+# --- Let's Encrypt (stored in Docker volumes, not files) ---
+**/acme.json
+
+# --- Runtime data (Docker volumes handle these) ---
+**/data/
+**/db/
+**/config/data/
+
+# --- DDNS config contains API token; updates.json is runtime state with home IP ---
+docker/ddns-updater/config/config.json
+docker/ddns-updater/config/updates.json
+
+# --- WireGuard runtime keys ---
+docker/wireguard/config/
+
+# --- CrowdSec runtime DB ---
+docker/crowdsec/db/
+
+# --- OS files ---
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# --- Logs ---
+*.log

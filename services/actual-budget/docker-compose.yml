@@ -1,0 +1,23 @@
+services:
+  actual-budget:
+    image: actualbudget/actual-server:latest
+    container_name: actual-budget
+    restart: unless-stopped
+    networks:
+      - proxy
+    volumes:
+      - actual-budget-data:/data
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.budget.rule=Host(`finance.example.com`)"
+      - "traefik.http.routers.budget.entrypoints=internal"
+      - "traefik.http.routers.budget.middlewares=vpn-chain@file"
+      - "traefik.http.services.budget.loadbalancer.server.port=5006"
+
+volumes:
+  actual-budget-data:
+    name: actual-budget-data
+
+networks:
+  proxy:
+    external: true

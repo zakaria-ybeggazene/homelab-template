@@ -1,0 +1,22 @@
+{
+  "settings": [
+    {
+      "provider": "cloudflare",
+      "zone_identifier": "YOUR_CF_ZONE_ID",
+      "domain": "yourdomain.com",
+      "host": "@",
+      "ttl": 300,
+      "proxied": false,
+      "token": "YOUR_CF_API_TOKEN"
+    },
+    {
+      "provider": "cloudflare",
+      "zone_identifier": "YOUR_CF_ZONE_ID",
+      "domain": "yourdomain.com",
+      "host": "*",
+      "ttl": 300,
+      "proxied": false,
+      "token": "YOUR_CF_API_TOKEN"
+    }
+  ]
+}

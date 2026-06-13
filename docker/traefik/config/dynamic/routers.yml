@@ -1,0 +1,20 @@
+http:
+  middlewares:
+    # Redirects www.example.com → blog.example.com (preserves path)
+    www-redirect:
+      redirectRegex:
+        regex: "^https://www\\.example\\.com(.*)"
+        replacement: "https://blog.example.com${1}"
+        permanent: true
+
+  routers:
+    # Catch www.example.com and issue a permanent redirect.
+    # The service is never reached — the redirect fires first.
+    www-redirect-router:
+      rule: "Host(`www.example.com`)"
+      entrypoints:
+        - websecure
+      middlewares:
+        - www-redirect
+      service: ghost@docker
+      tls: {}

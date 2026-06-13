@@ -1,0 +1,45 @@
+services:
+  traefik:
+    image: traefik:v3
+    container_name: traefik
+    restart: unless-stopped
+    networks:
+      - proxy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8443:8443"
+    environment:
+      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
+    volumes:
+      # Docker socket — read-only for security
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Static config
+      - ./config/traefik.yml:/etc/traefik/traefik.yml:ro
+      # Dynamic config directory (watched for changes)
+      - ./config/dynamic:/etc/traefik/dynamic:ro
+      # Let's Encrypt certificate storage
+      - traefik-letsencrypt:/letsencrypt
+      # Access logs (shared with CrowdSec for analysis)
+      - traefik-logs:/var/log/traefik
+    labels:
+      - "traefik.enable=true"
+
+      # Dashboard router
+      - "traefik.http.routers.traefik-dashboard.rule=Host(`traefik.example.com`)"
+      - "traefik.http.routers.traefik-dashboard.entrypoints=internal"
+      - "traefik.http.routers.traefik-dashboard.service=api@internal"
+      - "traefik.http.routers.traefik-dashboard.middlewares=dashboard-auth"
+
+      # Dashboard auth middleware (basic auth)
+      - "traefik.http.middlewares.dashboard-auth.basicauth.users=${TRAEFIK_DASHBOARD_AUTH}"
+
+volumes:
+  traefik-letsencrypt:
+    name: traefik-letsencrypt
+  traefik-logs:
+    name: traefik-logs
+
+networks:
+  proxy:
+    external: true

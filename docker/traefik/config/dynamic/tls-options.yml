@@ -1,0 +1,27 @@
+# Traefik dynamic config — TLS options (hardened)
+# This file is watched by Traefik's file provider and hot-reloaded without restart.
+#
+# What this does:
+#   - Enforces TLS 1.2 as minimum (rejects TLS 1.0 and 1.1 clients — negligible real-world impact)
+#   - Enables TLS 1.3 implicitly (Traefik supports it; Go's TLS stack negotiates it automatically)
+#   - Restricts to strong cipher suites only (AEAD + forward secrecy)
+#   - sniStrict: rejects requests where the SNI hostname doesn't match a known certificate
+#     (prevents certificate probing with arbitrary hostnames)
+#
+# Test your TLS config after applying: https://www.ssllabs.com/ssltest/
+
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12
+      sniStrict: true
+      cipherSuites:
+        # TLS 1.3 cipher suites are negotiated automatically by Go — no need to list them
+        # The suites below apply to TLS 1.2 connections only
+        - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+        - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+        - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
+        - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+

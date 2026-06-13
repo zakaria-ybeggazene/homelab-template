@@ -1,0 +1,49 @@
+services:
+  ghost:
+    image: ghost:5-alpine
+    container_name: ghost
+    restart: unless-stopped
+    networks:
+      - proxy
+    volumes:
+      - ghost-content:/var/lib/ghost/content
+    environment:
+      - NODE_ENV=production
+      - url=https://blog.example.com
+      - database__client=sqlite3
+      - database__connection__filename=/var/lib/ghost/content/data/ghost.db
+      - database__useNullAsDefault=true
+      - mail__transport=SMTP
+      - mail__from=${GHOST_MAIL_FROM}
+      - mail__options__host=${GHOST_SMTP_HOST}
+      - mail__options__port=587
+      - mail__options__secureConnection=false
+      - mail__options__auth__user=${GHOST_SMTP_USER}
+      - mail__options__auth__pass=${GHOST_SMTP_PASS}
+    labels:
+      - "traefik.enable=true"
+
+      # --- Public blog router ---
+      # Uses public-chain: secure headers + rate-limit (20/s) + body-limit + CrowdSec
+      - "traefik.http.routers.ghost.rule=Host(`blog.example.com`) && !PathPrefix(`/ghost`)"
+      - "traefik.http.routers.ghost.entrypoints=websecure"
+      - "traefik.http.routers.ghost.middlewares=public-chain@file"
+      - "traefik.http.routers.ghost.priority=10"
+      - "traefik.http.services.ghost.loadbalancer.server.port=2368"
+
+      # --- Ghost admin router (/ghost path) ---
+      # Uses admin-chain: secure headers + strict rate-limit (5/s) + body-limit
+      # No CrowdSec bouncer here (avoids locking out on false positives)
+      - "traefik.http.routers.ghost-admin.rule=Host(`blog.example.com`) && PathPrefix(`/ghost`)"
+      - "traefik.http.routers.ghost-admin.entrypoints=websecure"
+      - "traefik.http.routers.ghost-admin.middlewares=admin-chain@file"
+      - "traefik.http.routers.ghost-admin.priority=20"
+      - "traefik.http.routers.ghost-admin.service=ghost"
+
+volumes:
+  ghost-content:
+    name: ghost-content
+
+networks:
+  proxy:
+    external: true
